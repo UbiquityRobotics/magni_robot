@@ -48,10 +48,6 @@
   <xacro:property name="wheel_mass"   value="8" />  <!-- : 8kg per heavy fully inflated tire -->  <!-- ======================================================================== -->
   <!-- ======================================================================== -->
 
-  <!-- Includes -->
-  <!-- <xacro:include filename="$(find magni_description)/urdf/magni.transmission.xacro" /> -->
-  <!-- <xacro:include filename="$(find magni_description)/urdf/magni.gazebo.xacro" /> -->
-  
   <!-- Gazebo Sim Control Plugin (Specific for Microtractor) -->
   <xacro:if value="$(arg use_sim)">
     <gazebo>
@@ -156,13 +152,15 @@
       </xacro:cylinder_inertial_with_origin>
     </link>
 
-    <gazebo reference="${prefix}_wheel">
-      <mu1 value="0.1"/>
-      <mu2 value="0.1"/>
-      <kp value="10000000.0" />
-      <kd value="1.0" />
-      <fdir1 value="1 0 0"/>
-    </gazebo>
+    <xacro:if value="$(arg use_sim)">
+      <gazebo reference="${prefix}_wheel">
+        <mu1 value="0.1"/>
+        <mu2 value="0.1"/>
+        <kp value="10000000.0" />
+        <kd value="1.0" />
+        <fdir1 value="1 0 0"/>
+      </gazebo>
+    </xacro:if>
 
     <joint name="${prefix}_wheel_joint" type="continuous">
       <axis xyz="0 1 0" /> 
@@ -173,7 +171,7 @@
            We use 'wheel_separation' to define the width. Not the mesh offset.
            This places the Physics Box exactly at the specified Width.
       -->
-      <origin xyz="${(wheel_wheelbase/2 * reflect_x) + (axle_stagger_x * reflect_y)} ${(wheel_separation/2) * reflect_y} -0.05" rpy="0 0 0"/>
+      <origin xyz="${(wheel_wheelbase/2 * reflect_x) + (axle_stagger_x * reflect_y)} ${(wheel_separation/2) * reflect_y} 0.0" rpy="0 0 0"/>
     </joint>
   </xacro:macro>
 
@@ -231,7 +229,8 @@
       name="camera_link"
       extrinsics_file="$(arg camera_extrinsics_file)"
       default_xyz="0.10 0.0 0.20"
-      default_rpy="0 0 0"/>
+      default_rpy="0 0 0"
+      simulate="$(arg use_sim)"/>
   </xacro:if>
   
   <!-- GPS (Top/Back) -->
@@ -242,7 +241,7 @@
       extrinsics_file="${gps_extrinsics_file}"
       default_xyz="-0.10 0.0 0.45"
       default_rpy="0 0 0"
-      simulate="true"/>
+      simulate="$(arg use_sim)"/>
   </xacro:if>
 
   <!-- Lidar (Ubiquity Robotics C1; respects lidar_extrinsics_file when set) -->
@@ -251,6 +250,7 @@
     extrinsics_file="$(arg lidar_extrinsics_file)"
     default_xyz="${lidar_x} ${lidar_y} ${lidar_z}"
     default_rpy="${lidar_r} ${lidar_p} ${lidar_yaw}"
-    visualize_mesh="false"/>
+    visualize_mesh="false"
+    simulate="$(arg use_sim)"/>
 
 </robot>

@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="magni">
 
+  <xacro:arg name="use_sim" default="false"/>
   <xacro:arg name="sonars_installed" default="true"/>
   <xacro:property name="sonars_installed" value="$(arg sonars_installed)"/>
 
@@ -25,7 +26,6 @@
   <xacro:property name="wheel_r" value="0.1" />
   <xacro:property name="wheel_xpos" value="0.11" />
 
-  <!-- <xacro:include filename="$(find magni_description)/urdf/magni.transmission.xacro" /> -->
   <xacro:include filename="$(find magni_description)/urdf/magni.gazebo.xacro" />
   <xacro:include filename="$(find magni_description)/urdf/inertial.xacro" />
   <xacro:include filename="$(find magni_description)/urdf/sensors/sonar_hc-sr04.xacro" />
@@ -215,19 +215,19 @@
 
   <!-- Define all sonars, if sonars_installed set to 1 -->
   <xacro:if value="${sonars_installed}">
-    <xacro:sonar_hc-sr04 name="sonar_0" connected_to="base_link">
+    <xacro:sonar_hc-sr04 name="sonar_0" connected_to="base_link" simulate="$(arg use_sim)">
       <origin xyz="0.01 -0.14 0.15" rpy="0 0 ${-pi/2}"/>
     </xacro:sonar_hc-sr04>
-    <xacro:sonar_hc-sr04 name="sonar_1" connected_to="base_link">
+    <xacro:sonar_hc-sr04 name="sonar_1" connected_to="base_link" simulate="$(arg use_sim)">
       <origin xyz="0.08 -0.07 0.15" rpy="0 0 0.785"/>
     </xacro:sonar_hc-sr04>
-    <xacro:sonar_hc-sr04 name="sonar_2" connected_to="base_link">
+    <xacro:sonar_hc-sr04 name="sonar_2" connected_to="base_link" simulate="$(arg use_sim)">
       <origin xyz="0.08 -0.01 0.15" rpy="0 0 -0.785"/>
     </xacro:sonar_hc-sr04>
-    <xacro:sonar_hc-sr04 name="sonar_3" connected_to="base_link">
+    <xacro:sonar_hc-sr04 name="sonar_3" connected_to="base_link" simulate="$(arg use_sim)">
       <origin xyz="0.08 0.04 0.15" rpy="0 0 0"/>
     </xacro:sonar_hc-sr04>
-    <xacro:sonar_hc-sr04 name="sonar_4" connected_to="base_link">
+    <xacro:sonar_hc-sr04 name="sonar_4" connected_to="base_link" simulate="$(arg use_sim)">
       <origin xyz="0.01 0.14 0.15" rpy="0 0 ${pi/2}"/>
     </xacro:sonar_hc-sr04>
   </xacro:if>
@@ -237,7 +237,8 @@
     <xacro:magni_camera_with_extrinsics
       name="raspicam"
       extrinsics_file="${camera_extrinsics_file}"
-      add_optical_frame="false"/>
+      add_optical_frame="false"
+      simulate="$(arg use_sim)"/>
   </xacro:if>
 
   <!-- Optional GNSS Antenna -->
@@ -247,18 +248,26 @@
       parent="base_link"
       extrinsics_file="${gps_extrinsics_file}"
       default_xyz="-0.10 0.0 0.40"
-      default_rpy="0 0 0"/>
+      default_rpy="0 0 0"
+      simulate="$(arg use_sim)"/>
   </xacro:if>
  
   <!-- Define Lidar -->
   <xacro:if value="${lidar_extrinsics_file != ''}">
-    <xacro:ur_c1_lidar_with_extrinsics extrinsics_file="${lidar_extrinsics_file}"/>
+    <xacro:ur_c1_lidar_with_extrinsics
+      extrinsics_file="${lidar_extrinsics_file}"
+      simulate="$(arg use_sim)"/>
   </xacro:if>
 
  <!-- ROS 2 Control block -->
-  <ros2_control name="ubiquity_motor_ros2/MotorHardware" type="system">
+  <ros2_control name="MagniSystem" type="system">
     <hardware>
-      <plugin>ubiquity_motor_ros2/MotorHardware</plugin>
+      <xacro:if value="$(arg use_sim)">
+        <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+      </xacro:if>
+      <xacro:unless value="$(arg use_sim)">
+        <plugin>ubiquity_motor_ros2/MotorHardware</plugin>
+      </xacro:unless>
     </hardware>
 
     <joint name="left_wheel_joint">

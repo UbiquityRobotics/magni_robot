@@ -17,7 +17,6 @@
   <xacro:property name="wheel_xpos" value="0.11" />
 
   <!-- Includes -->
-  <!-- <xacro:include filename="$(find magni_description)/urdf/magni.transmission.xacro" /> -->
   <xacro:include filename="$(find magni_description)/urdf/magni.gazebo.xacro" />
   <xacro:include filename="$(find magni_description)/urdf/inertial.xacro" />
   <xacro:include filename="$(find magni_description)/urdf/sensors/ur_c1_lidar.xacro" />
@@ -31,7 +30,8 @@
     <visual>
       <origin xyz="${-wheel_xpos} 0 ${-wheel_r+0.071}" rpy="0 0 0" />
       <geometry>
-        <mesh filename="package://magni_description/meshes/gen6/chassis_midi.dae" />
+        <!-- Shared 20 cm-wheel chassis visual mesh until dedicated Gen 6 Midi CAD mesh is exported -->
+        <mesh filename="package://magni_description/meshes/gen5/chassis.dae" />
       </geometry>
     </visual>
 	<visual>
@@ -168,7 +168,8 @@
   <xacro:ur_c1_lidar_with_extrinsics
     extrinsics_file="$(arg lidar_extrinsics_file)"
     default_xyz="-0.092 -0.066 0.23"
-    default_rpy="0 0 0"/>
+    default_rpy="0 0 0"
+    simulate="$(arg use_sim)"/>
 
   <!-- Camera Configuration for Midi -->
   <xacro:if value="${str(camera_installed).lower() in ['true', '1', 'yes']}">
@@ -176,7 +177,8 @@
       name="camera_link"
       extrinsics_file="$(arg camera_extrinsics_file)"
       default_xyz="0.20 0.0 0.35"
-      default_rpy="0.0 0.26 0.0"/>
+      default_rpy="0.0 0.26 0.0"
+      simulate="$(arg use_sim)"/>
   </xacro:if>
 
   <!-- Optional GNSS Antenna -->
@@ -191,19 +193,19 @@
   </xacro:if>
 
   <!-- Sonars -->
-  <xacro:sonar_hc-sr04 name="sonar_0" connected_to="base_link">
+  <xacro:sonar_hc-sr04 name="sonar_0" connected_to="base_link" simulate="$(arg use_sim)">
     <origin xyz="0.01 -0.14 0.15" rpy="0 0 ${-pi/2}"/>
   </xacro:sonar_hc-sr04>
-  <xacro:sonar_hc-sr04 name="sonar_1" connected_to="base_link">
+  <xacro:sonar_hc-sr04 name="sonar_1" connected_to="base_link" simulate="$(arg use_sim)">
     <origin xyz="0.08 -0.07 0.15" rpy="0 0 0.785"/>
   </xacro:sonar_hc-sr04>
-  <xacro:sonar_hc-sr04 name="sonar_2" connected_to="base_link">
+  <xacro:sonar_hc-sr04 name="sonar_2" connected_to="base_link" simulate="$(arg use_sim)">
     <origin xyz="0.08 -0.01 0.15" rpy="0 0 -0.785"/>
   </xacro:sonar_hc-sr04>
-  <xacro:sonar_hc-sr04 name="sonar_3" connected_to="base_link">
+  <xacro:sonar_hc-sr04 name="sonar_3" connected_to="base_link" simulate="$(arg use_sim)">
     <origin xyz="0.08 0.04 0.15" rpy="0 0 0"/>
   </xacro:sonar_hc-sr04>
-  <xacro:sonar_hc-sr04 name="sonar_4" connected_to="base_link">
+  <xacro:sonar_hc-sr04 name="sonar_4" connected_to="base_link" simulate="$(arg use_sim)">
     <origin xyz="0.01 0.14 0.15" rpy="0 0 ${pi/2}"/>
   </xacro:sonar_hc-sr04>
 

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<robot xmlns:xacro="http://wiki.ros.org/xacro">
+
+  <!--
+    LDROBOT LD19 2D ToF LiDAR macro (38.6 mm diameter x 33.5 mm tall).
+    Uses accurate primitive geometry so RViz2 and Gazebo Harmonic render cleanly
+    without external STL dependencies. To swap in a CAD mesh later, replace the
+    visual cylinders with:
+      <mesh filename="package://magni_description/meshes/sensors/ld19.stl" scale="0.001 0.001 0.001"/>
+  -->
+  <xacro:macro name="ld19_lidar" params="name:='laser' connected_to:='' visualize_mesh:=true simulate:=false *origin">
+
+    <xacro:unless value="${connected_to == ''}">
+      <joint name="${name}_joint" type="fixed">
+        <parent link="${connected_to}"/>
+        <child link="${name}"/>
+        <xacro:insert_block name="origin"/>
+      </joint>
+    </xacro:unless>
+
+    <link name="${name}">
+      <xacro:if value="${visualize_mesh}">
+        <!-- Lower housing base (38.6 mm dia x 20.5 mm) -->
+        <visual>
+          <origin xyz="0 0 -0.0065" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0193" length="0.0205"/>
+          </geometry>
+          <material name="ld19_base">
+            <color rgba="0.18 0.18 0.20 1.0"/>
+          </material>
+        </visual>
+        <!-- Upper optical turret (35.0 mm dia x 13.0 mm) -->
+        <visual>
+          <origin xyz="0 0 0.01025" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0175" length="0.013"/>
+          </geometry>
+          <material name="ld19_turret">
+            <color rgba="0.06 0.06 0.08 1.0"/>
+          </material>
+        </visual>
+      </xacro:if>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <cylinder radius="0.020" length="0.034"/>
+        </geometry>
+      </collision>
+      <inertial>
+        <mass value="0.1"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <inertia ixx="0.00002" ixy="0" ixz="0" iyy="0.00002" iyz="0" izz="0.00002"/>
+      </inertial>
+    </link>
+
+    <xacro:if value="${simulate}">
+      <gazebo reference="${name}">
+        <sensor type="gpu_lidar" name="${name}_sensor">
+          <topic>scan</topic>
+          <gz_frame_id>${name}</gz_frame_id>
+          <pose>0 0 0 0 0 0</pose>
+          <visualize>false</visualize>
+          <update_rate>10</update_rate>
+          <ray>
+            <scan>
+              <horizontal>
+                <samples>450</samples>
+                <min_angle>-3.14159</min_angle>
+                <max_angle>3.14159</max_angle>
+              </horizontal>
+            </scan>
+            <range>
+              <min>0.05</min>
+              <max>12.0</max>
+              <resolution>0.01</resolution>
+            </range>
+            <noise>
+              <type>gaussian</type>
+              <mean>0.0</mean>
+              <stddev>0.01</stddev>
+            </noise>
+          </ray>
+        </sensor>
+      </gazebo>
+    </xacro:if>
+
+  </xacro:macro>
+
+</robot>

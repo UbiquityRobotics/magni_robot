@@ -5,35 +5,57 @@
     URDF + robot_state_publisher own all physical chassis and sensor transforms:
     each sensor always stays present in the URDF (so RViz RobotModel and /tf_static
     agree cleanly) and reads optional calibrated YAML overrides when supplied.
+
+    Joint names MUST stay aligned with ezmap_backend's URDF_JOINT_SENSOR_MAP:
+      laser_joint        -> lidar
+      camera_link_joint  -> camera (Gen 6)
+      raspicam_joint     -> camera (Gen 5)
+      gps_joint          -> gps
   -->
 
   <xacro:macro name="ur_c1_lidar_with_extrinsics"
-               params="extrinsics_file:='' default_xyz:='0 0 0' default_rpy:='0 0 0' visualize_mesh:=true">
+               params="extrinsics_file:='' default_xyz:='0 0 0' default_rpy:='0 0 0' visualize_mesh:=true simulate:=false">
     <xacro:if value="${extrinsics_file != ''}">
       <xacro:property name="lidar_ext" value="${xacro.load_yaml(extrinsics_file)}"/>
-      <xacro:ur_c1_lidar name="laser" connected_to="base_link" visualize_mesh="${visualize_mesh}">
+      <xacro:ur_c1_lidar name="laser" connected_to="base_link" visualize_mesh="${visualize_mesh}" simulate="${simulate}">
         <origin xyz="${lidar_ext['x']} ${lidar_ext['y']} ${lidar_ext['z']}"
                 rpy="${lidar_ext['roll']} ${lidar_ext['pitch']} ${lidar_ext['yaw']}"/>
       </xacro:ur_c1_lidar>
     </xacro:if>
     <xacro:unless value="${extrinsics_file != ''}">
-      <xacro:ur_c1_lidar name="laser" connected_to="base_link" visualize_mesh="${visualize_mesh}">
+      <xacro:ur_c1_lidar name="laser" connected_to="base_link" visualize_mesh="${visualize_mesh}" simulate="${simulate}">
         <origin xyz="${default_xyz}" rpy="${default_rpy}"/>
       </xacro:ur_c1_lidar>
     </xacro:unless>
   </xacro:macro>
 
+  <xacro:macro name="ld19_lidar_with_extrinsics"
+               params="extrinsics_file:='' default_xyz:='0 0 0' default_rpy:='0 0 0' visualize_mesh:=true simulate:=false">
+    <xacro:if value="${extrinsics_file != ''}">
+      <xacro:property name="lidar_ext" value="${xacro.load_yaml(extrinsics_file)}"/>
+      <xacro:ld19_lidar name="laser" connected_to="base_link" visualize_mesh="${visualize_mesh}" simulate="${simulate}">
+        <origin xyz="${lidar_ext['x']} ${lidar_ext['y']} ${lidar_ext['z']}"
+                rpy="${lidar_ext['roll']} ${lidar_ext['pitch']} ${lidar_ext['yaw']}"/>
+      </xacro:ld19_lidar>
+    </xacro:if>
+    <xacro:unless value="${extrinsics_file != ''}">
+      <xacro:ld19_lidar name="laser" connected_to="base_link" visualize_mesh="${visualize_mesh}" simulate="${simulate}">
+        <origin xyz="${default_xyz}" rpy="${default_rpy}"/>
+      </xacro:ld19_lidar>
+    </xacro:unless>
+  </xacro:macro>
+
   <xacro:macro name="magni_camera_with_extrinsics"
-               params="name:='camera_link' connected_to:='base_link' extrinsics_file:='' default_xyz:='0.20 0.0 0.35' default_rpy:='0.0 0.26 0.0' add_optical_frame:=true">
+               params="name:='camera_link' connected_to:='base_link' extrinsics_file:='' default_xyz:='0.20 0.0 0.35' default_rpy:='0.0 0.26 0.0' add_optical_frame:=true simulate:=false">
     <xacro:if value="${extrinsics_file != ''}">
       <xacro:property name="cam_ext" value="${xacro.load_yaml(extrinsics_file)}"/>
-      <xacro:raspi_camera name="${name}" connected_to="${connected_to}">
+      <xacro:raspi_camera name="${name}" connected_to="${connected_to}" simulate="${simulate}">
         <origin xyz="${cam_ext['x']} ${cam_ext['y']} ${cam_ext['z']}"
                 rpy="${cam_ext['roll']} ${cam_ext['pitch']} ${cam_ext['yaw']}"/>
       </xacro:raspi_camera>
     </xacro:if>
     <xacro:unless value="${extrinsics_file != ''}">
-      <xacro:raspi_camera name="${name}" connected_to="${connected_to}">
+      <xacro:raspi_camera name="${name}" connected_to="${connected_to}" simulate="${simulate}">
         <origin xyz="${default_xyz}" rpy="${default_rpy}"/>
       </xacro:raspi_camera>
     </xacro:unless>

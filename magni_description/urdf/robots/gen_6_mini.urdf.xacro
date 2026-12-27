@@ -1,7 +1,15 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://wiki.ros.org/xacro" name="gen_6_mini">
 
-  <!-- Arguments -->
+  <!--
+    Magni Gen 6 Mini — flat, self-contained, mathematically defined robot description.
+    All <collision> shapes are analytical primitives (box, cylinder, sphere) and all
+    <inertial> tensors are computed analytically via inertial.xacro for maximum Gazebo
+    Harmonic physics speed and stability. Sensor mounts delegate to extrinsics_helpers.xacro
+    so robot_bringup and ezmap calibration YAMLs remain the single source of truth for /tf_static.
+  -->
+
+  <!-- Launch Arguments -->
   <xacro:arg name="use_sim" default="false"/>
   <xacro:arg name="lidar_extrinsics_file" default=""/>
   <xacro:arg name="camera_extrinsics_file" default=""/>
@@ -12,132 +20,172 @@
   <xacro:property name="gps_installed" value="$(arg gps_installed)"/>
   <xacro:property name="gps_extrinsics_file" value="$(arg gps_extrinsics_file)"/>
 
-  <!-- Properties -->
-  <xacro:property name="wheel_r" value="0.1" />
-  <xacro:property name="wheel_xpos" value="0.11" />
+  <!-- Analytical Inertia & Sensor/Extrinsics Macros -->
+  <xacro:include filename="$(find magni_description)/urdf/inertial.xacro"/>
+  <xacro:include filename="$(find magni_description)/urdf/sensors/ld19_lidar.xacro"/>
+  <xacro:include filename="$(find magni_description)/urdf/sensors/raspi_camera.xacro"/>
+  <xacro:include filename="$(find magni_description)/urdf/sensors/gps_antenna.xacro"/>
+  <xacro:include filename="$(find magni_description)/urdf/extrinsics/extrinsics_helpers.xacro"/>
 
-  <!-- Includes -->
-  <!-- <xacro:include filename="$(find magni_description)/urdf/magni.transmission.xacro" /> -->
-  <xacro:include filename="$(find magni_description)/urdf/magni.gazebo.xacro" />
-  <xacro:include filename="$(find magni_description)/urdf/inertial.xacro" />
-  <xacro:include filename="$(find magni_description)/urdf/sensors/ur_c1_lidar.xacro" />
-  <xacro:include filename="$(find magni_description)/urdf/sensors/raspi_camera.xacro" />
-  <xacro:include filename="$(find magni_description)/urdf/sensors/gps_antenna.xacro" />
-  <xacro:include filename="$(find magni_description)/urdf/extrinsics/extrinsics_helpers.xacro" />
-
-  <!-- Robot base_link -->
-  <link name="base_link">
-    <visual>
-      <origin xyz="${-wheel_xpos} 0 ${-wheel_r+0.071}" rpy="0 0 0" />
-      <geometry>
-        <mesh filename="package://magni_description/meshes/gen6/chassis_mini.dae" />
-      </geometry>
-    </visual>
-	<visual>
-      <origin xyz="${-wheel_xpos-0.169} 0.17 ${-wheel_r+0.09}" rpy="0 0 ${pi}" />
-      <geometry>
-        <mesh filename="package://magni_description/meshes/common/caster_wheel.dae" />
-      </geometry>
-    </visual>
-	<visual>
-      <origin xyz="${-wheel_xpos-0.169} -0.17 ${-wheel_r+0.09}" rpy="0 0 ${pi}" />
-      <geometry>
-        <mesh filename="package://magni_description/meshes/common/caster_wheel.dae" />
-      </geometry>
-    </visual>
-    <collision>
-	  <origin xyz="${-wheel_xpos} 0 ${-wheel_r+0.151}" rpy="0 0 0" />
-      <geometry>
-        <box size="0.398 0.268 0.160"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin xyz="${-wheel_xpos-0.026} 0 ${-wheel_r+0.248}" rpy="0 0 0" />
-      <geometry>
-        <box size="0.375 0.268 0.034"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin xyz="${-wheel_xpos-0.169} 0.169 ${-wheel_r+0.106}" rpy="0 0 0" />
-      <geometry>
-        <box size="0.1 0.07 0.07"/>
-      </geometry>
-    </collision>
-    <collision>
-      <origin xyz="${-wheel_xpos-0.169} -0.169 ${-wheel_r+0.106}" rpy="0 0 0" />
-      <geometry>
-        <box size="0.1 0.07 0.07"/>
-      </geometry>
-    </collision>
-    <xacro:box_inertial_with_origin  x="0.398" y="0.221" z="0.150" mass="10.0">
-      <origin xyz="-0.15 0 0.03" rpy="0 0 0" />
-    </xacro:box_inertial_with_origin>
-  </link>
-
-  <!-- Fixed offset from the floor to the center of the wheels -->
+  <!-- Ground Footprint -->
   <link name="base_footprint"/>
   <joint name="base_footprint_joint" type="fixed">
     <parent link="base_footprint"/>
     <child link="base_link"/>
-    <origin xyz="0 0 ${wheel_r}" rpy="0 0 0"/>
+    <origin xyz="0 0 0.037" rpy="0 0 0"/>
   </joint>
 
-  <!-- Macro for defining wheels -->
-  <xacro:macro name="wheel" params="prefix reflect">
-    <link name="${prefix}_wheel">
-      <visual>
-        <origin xyz="${-0.071*reflect} 0 0" rpy="0 ${(reflect-1)*pi/2} 0" />
-        <geometry>
-          <mesh filename="package://magni_description/meshes/common/standard_wheel.dae" />
-        </geometry>
-      </visual>
-      <collision>
-        <origin xyz="0 0 0" rpy="0 ${pi/2} 0" />
-        <geometry>
-          <cylinder radius="${wheel_r}" length="0.05"/>
-        </geometry>
-      </collision>
-      <collision>
-        <origin xyz="${0.033*reflect} 0 0" rpy="0 ${pi/2} 0" />
-        <geometry>
-          <cylinder radius="0.064" length="0.016"/>
-        </geometry>
-      </collision>
-      <xacro:cylinder_inertial_with_origin radius="${wheel_r}" length="0.05" mass="3.34">
-        <origin xyz="0 0 0" rpy="0 ${pi/2} 0" />
-      </xacro:cylinder_inertial_with_origin>
-    </link>
-    <joint name="${prefix}_wheel_joint" type="continuous">
-      <axis xyz="1 0 0" rpy="0 0 0" />
-      <parent link="base_link"/>
-      <child link="${prefix}_wheel"/>
-      <origin xyz="0 ${0.163*reflect} 0" rpy="0 0 ${pi/2}"/>
-    </joint>
-  </xacro:macro>
+  <!-- Base Link / Chassis -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="-0.05 0.0 0.037" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.235 0.095 0.12"/>
+      </geometry>
+      <material name="blue">
+        <color rgba="0 0 0.8 1"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="-0.05 0.0 0.037" rpy="0 0 0"/>
+      <geometry>
+        <box size="0.235 0.095 0.12"/>
+      </geometry>
+    </collision>
+    <xacro:box_inertial_with_origin x="0.235" y="0.095" z="0.12" mass="5.0">
+      <origin xyz="-0.05 0.0 0.0" rpy="0 0 0"/>
+    </xacro:box_inertial_with_origin>
+  </link>
 
-  <xacro:wheel prefix="left" reflect="1"/>
-  <xacro:wheel prefix="right" reflect="-1"/>
+  <!-- Left Drive Wheel -->
+  <link name="left_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://magni_description/meshes/common/standard_wheel.dae" scale="0.37 0.37 0.37"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.02 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry>
+        <cylinder radius="0.037" length="0.04"/>
+      </geometry>
+    </collision>
+    <xacro:cylinder_inertial_with_origin radius="0.037" length="0.04" mass="0.2">
+      <origin xyz="0.02 0 0" rpy="0 ${pi/2} 0"/>
+    </xacro:cylinder_inertial_with_origin>
+  </link>
+  <joint name="left_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="left_wheel"/>
+    <origin xyz="0 0.05 0.0" rpy="0 0 ${pi/2}"/>
+    <axis xyz="1 0 0"/>
+  </joint>
 
-  <!-- Macro for defining caster wheels -->
-  <xacro:macro name="caster_wheel" params="prefix reflect">
-    <link name="${prefix}_caster_wheel">
-      <collision>
-        <origin xyz="${-wheel_xpos-0.19} ${reflect*0.169} ${-wheel_r+0.04}" rpy="0 0 0" />
-        <geometry>
-          <sphere radius="0.04"/>
-        </geometry>
-      </collision>
-    </link>
-    <joint name="${prefix}_caster_wheel_joint" type="fixed">
-      <parent link="base_link"/>
-      <child link="${prefix}_caster_wheel"/>
-    </joint>
-  </xacro:macro>
+  <!-- Right Drive Wheel -->
+  <link name="right_wheel">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 ${pi}"/>
+      <geometry>
+        <mesh filename="package://magni_description/meshes/common/standard_wheel.dae" scale="0.37 0.37 0.37"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="-0.02 0 0" rpy="0 ${pi/2} 0"/>
+      <geometry>
+        <cylinder radius="0.037" length="0.04"/>
+      </geometry>
+    </collision>
+    <xacro:cylinder_inertial_with_origin radius="0.037" length="0.04" mass="0.2">
+      <origin xyz="-0.02 0 0" rpy="0 ${pi/2} 0"/>
+    </xacro:cylinder_inertial_with_origin>
+  </link>
+  <joint name="right_wheel_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="right_wheel"/>
+    <origin xyz="0 -0.05 0.0" rpy="0 0 ${pi/2}"/>
+    <axis xyz="1 0 0"/>
+  </joint>
 
-  <xacro:caster_wheel prefix="left" reflect="1"/>
-  <xacro:caster_wheel prefix="right" reflect="-1"/>
+  <!-- Rear Caster Ball (bottom touches z = -0.037 = base_footprint) -->
+  <link name="caster">
+    <visual>
+      <geometry>
+        <sphere radius="0.015"/>
+      </geometry>
+      <material name="gray">
+        <color rgba="0.5 0.5 0.5 1"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <sphere radius="0.015"/>
+      </geometry>
+    </collision>
+    <xacro:sphere_inertial_with_origin radius="0.015" mass="0.1">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:sphere_inertial_with_origin>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster"/>
+    <origin xyz="-0.13 0 -0.022" rpy="0 0 0"/>
+  </joint>
 
- <!-- ROS 2 Control block -->
+  <!-- Rear Caster Support (visual-only; enclosed within base_link collision volume) -->
+  <link name="caster_support">
+    <visual>
+      <geometry>
+        <cylinder radius="0.02" length="0.01"/>
+      </geometry>
+      <material name="gray">
+        <color rgba="0.5 0.5 0.5 1"/>
+      </material>
+    </visual>
+    <xacro:cylinder_inertial_with_origin radius="0.02" length="0.01" mass="0.1">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:cylinder_inertial_with_origin>
+  </link>
+  <joint name="caster_support_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_support"/>
+    <origin xyz="-0.13 0 -0.018" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Gazebo Harmonic Control & Physics (only when use_sim:=true) -->
+  <xacro:if value="$(arg use_sim)">
+    <gazebo>
+      <plugin filename="libgz_ros2_control-system.so" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+        <parameters>$(find magni_gazebo)/config/diff_drive_controller_mini.yaml</parameters>
+      </plugin>
+    </gazebo>
+
+    <gazebo reference="base_link">
+      <material>Gazebo/Blue</material>
+    </gazebo>
+    <gazebo reference="left_wheel">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+      <fdir1>1 0 0</fdir1>
+      <minDepth>0.002</minDepth>
+      <kp>1e8</kp>
+    </gazebo>
+    <gazebo reference="right_wheel">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+      <fdir1>1 0 0</fdir1>
+      <minDepth>0.002</minDepth>
+      <kp>1e8</kp>
+    </gazebo>
+    <gazebo reference="caster">
+      <mu1>0.0</mu1>
+      <mu2>0.0</mu2>
+      <minDepth>0.002</minDepth>
+      <kp>1e8</kp>
+    </gazebo>
+  </xacro:if>
+
+  <!-- ROS 2 Control Block -->
   <ros2_control name="MagniSystem" type="system">
     <hardware>
       <xacro:if value="$(arg use_sim)">
@@ -163,19 +211,21 @@
     </joint>
   </ros2_control>
 
-  <!-- Lidar Configuration for Mini (Top Plate; overridden by lidar_extrinsics_file when set) -->
-  <xacro:ur_c1_lidar_with_extrinsics
+  <!-- LD19 LiDAR (default Mini mount; overridden by lidar_extrinsics_file when set) -->
+  <xacro:ld19_lidar_with_extrinsics
     extrinsics_file="$(arg lidar_extrinsics_file)"
-    default_xyz="-0.092 -0.066 0.23"
-    default_rpy="0 0 0"/>
+    default_xyz="0.0 0.0 0.1"
+    default_rpy="0 0 0"
+    simulate="$(arg use_sim)"/>
 
-  <!-- Camera Configuration for Mini -->
+  <!-- Camera (REP-103 camera_link -> camera_optical_frame -> raspicam_sensor) -->
   <xacro:if value="${str(camera_installed).lower() in ['true', '1', 'yes']}">
     <xacro:magni_camera_with_extrinsics
       name="camera_link"
       extrinsics_file="$(arg camera_extrinsics_file)"
-      default_xyz="0.20 0.0 0.35"
-      default_rpy="0.0 0.26 0.0"/>
+      default_xyz="0.06 0.0 0.07"
+      default_rpy="0 0 0"
+      simulate="$(arg use_sim)"/>
   </xacro:if>
 
   <!-- Optional GNSS Antenna -->
@@ -184,7 +234,7 @@
       name="gps"
       parent="base_link"
       extrinsics_file="${gps_extrinsics_file}"
-      default_xyz="-0.10 0.0 0.40"
+      default_xyz="-0.08 0.0 0.10"
       default_rpy="0 0 0"
       simulate="$(arg use_sim)"/>
   </xacro:if>

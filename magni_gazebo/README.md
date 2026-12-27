@@ -1,21 +1,17 @@
-# ROS2_humble
-various nodes as converted to colcon build
+# `magni_gazebo`
 
-for the magni_description, I copied it into a ros2_ws/src, edited CMake.txt and package.xml, and then 
-built with colcon_build.
+Gazebo Harmonic (`gz-sim`) simulation harness for Ubiquity Robotics Magni platforms on ROS 2 Jazzy.
 
-I used:
+## Launch
 
-ros2 launch urdf_tutorial display.launch.py model:=/home/ubiqlap/magni_ws/src/magni_description/urdf/magni.urdf.xacro
+```bash
+# Magni Gen 6 Mini (default)
+ros2 launch magni_gazebo sim.launch.py robot_type:=gen_6_mini
 
-to view the model
+# Other variants: gen_6_midi, gen_6_microtractor, gen_5_silver
+ros2 launch magni_gazebo sim.launch.py robot_type:=gen_6_midi world:=two_rooms_hallway.sdf
+```
 
-It is unknow if this will work with magni_bringup
-
-So far I have only tried the plain magni, I haven't tried the tower or loaded the extrinsics
-
-Note there is no /launch file yet. the description.launch ROS1 file needs to be completely rewritten as
-
-description.launch.py for it to work in ROS2.
-
-ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args --remap cmd_vel:=/diff_drive_controller/cmd_vel -p stamped:=true
+## Notes
+- `diff_drive_controller` handles `cmd_vel_timeout` natively (`0.2 s`) and publishes `/odom`, `/tf`, and `/joint_states` directly via `gz_ros2_control`.
+- `config/gz_bridge.yaml` bridges `/clock`, `/scan`, `/camera/image_raw`, `/camera/camera_info`, `/gnss/fix`, and `/gnss/imu`.
