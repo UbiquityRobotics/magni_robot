@@ -52,6 +52,17 @@ def _assert_valid_inertials(root: ET.Element, variant: str) -> None:
         assert iyy + izz + tol >= ixx, f'{variant}/{lname}: violates Iyy+Izz>=Ixx ({ixx},{iyy},{izz})'
 
 
+def test_rviz_robot_description_uses_transient_local() -> None:
+    rviz_path = os.path.join(_desc_share(), 'config', 'urdf.rviz')
+    data = yaml.safe_load(open(rviz_path, 'r', encoding='utf-8'))
+    displays = data['Visualization Manager']['Displays']
+    robot_models = [d for d in displays if d.get('Class') == 'rviz_default_plugins/RobotModel']
+    assert robot_models, f'No RobotModel display found in {rviz_path}'
+    for rm in robot_models:
+        assert rm['Description Topic']['Value'] == '/robot_description'
+        assert rm['Description Topic']['Durability Policy'] == 'Transient Local'
+
+
 @pytest.mark.parametrize('variant', VARIANTS)
 @pytest.mark.parametrize('use_sim', ['false', 'true'])
 def test_all_variants_expand_and_validate(variant: str, use_sim: str) -> None:

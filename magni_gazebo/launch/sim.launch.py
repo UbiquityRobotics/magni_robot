@@ -144,6 +144,7 @@ def generate_launch_description():
         package='rviz2',
         executable='rviz2',
         name='rviz2',
+        parameters=[{'use_sim_time': use_sim_time}],
         arguments=['-d', PathJoinSubstitution([FindPackageShare('magni_gazebo'), 'config', 'robot_config.rviz'])],
         condition=IfCondition(gui),
         output='screen',
