@@ -13,7 +13,10 @@ diffbot_base_controller:
     left_wheel_names: ["left_wheel_joint"]
     right_wheel_names: ["right_wheel_joint"]
 
-    wheel_separation: 0.10
+    # gen_6_mini.urdf.xacro places wheel joints at y = +/-0.05 m (rpy 0 0 +pi/2)
+    # with collision cylinders shifted +/-0.02 m along wheel +x (base_link +/-y),
+    # putting the true ground contact patches at y = +/-0.07 m -> 0.14 m track.
+    wheel_separation: 0.14
     wheel_radius: 0.037
 
     publish_rate: 50.0
