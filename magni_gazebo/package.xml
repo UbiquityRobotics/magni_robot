@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>magni_gazebo</name>
-  <version>0.6.4</version>
+  <version>0.6.5</version>
   <description>Gazebo Harmonic simulation harness, worlds, and controllers for Ubiquity Robotics Magni platforms.</description>
 
   <maintainer email="support@ubiquityrobotics.com">Ubiquity Robotics</maintainer>
