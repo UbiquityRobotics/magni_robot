@@ -1,24 +1,24 @@
 <?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>magni_description</name>
-  <version>0.6.1</version>
-  <description>The ros2  magni_description package</description>
+  <version>0.6.4</version>
+  <description>Single source of truth for Ubiquity Robotics Magni URDFs, sensor extrinsics, and meshes.</description>
 
-  <maintainer email="alan.federman@gmail.com">Alan Federman</maintainer>
+  <maintainer email="support@ubiquityrobotics.com">Ubiquity Robotics</maintainer>
   <license>BSD</license>
 
-<buildtool_depend>ament_cmake</buildtool_depend>
+  <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <exec_depend>teleop_twist_keyboard</exec_depend>
-  <exec_depend>xacro</exec_depend>
-  <exec_depend>joint_state_publisher</exec_depend>
-  <exec_depend>joint_state_publisher_gui</exec_depend>
+  <!-- Minimal headless robot runtime dependencies (zero GUI or Gazebo dependencies) -->
   <exec_depend>robot_state_publisher</exec_depend>
-  <exec_depend>rviz2</exec_depend>
+  <exec_depend>urdf</exec_depend>
   <exec_depend>xacro</exec_depend>
+
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>python3-yaml</test_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
   </export>
-
 </package>

@@ -1,0 +1,205 @@
+name: Release Magni Description Debian Package
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'beta*'
+    branches:
+      - jazzy-devel
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release Tag Name (e.g. v0.6.4 or latest)'
+        required: false
+        default: 'latest'
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  version:
+    name: Resolve Release Version
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+      clean_version: ${{ steps.vars.outputs.clean_version }}
+    steps:
+      - name: Checkout (tags give the next version for dev builds)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute Clean Version
+        id: vars
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.tag_name }}" ]]; then
+            RAW_VERSION="${{ inputs.tag_name }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            RAW_VERSION="${GITHUB_REF#refs/tags/}"
+          else
+            RAW_VERSION="${GITHUB_REF_NAME}"
+          fi
+
+          NUM="" REST=""
+          if [[ "${RAW_VERSION}" =~ ^[^0-9]*([0-9]+(\.[0-9]+)*)(.*)$ && "${RAW_VERSION}" != latest ]]; then
+            NUM="${BASH_REMATCH[1]}" REST="${BASH_REMATCH[3]}"
+          fi
+          if [[ -n "${NUM}" && "${RAW_VERSION}" == *beta* ]]; then
+            B=""; [[ "${REST}" =~ ([0-9]+)$ ]] && B="${BASH_REMATCH[1]}"
+            CLEAN_VERSION="${NUM}~beta${B}-1"
+          elif [[ -n "${NUM}" && -z "${REST}" ]]; then
+            CLEAN_VERSION="${NUM}-1"
+          else
+            LAST=$(git -c safe.directory='*' tag -l | grep -vi beta | sed -nE 's/^v?([0-9]+(\.[0-9]+)+)$/\1/p' | sort -V | tail -n1)
+            LAST="${LAST:-0.0.0}"
+            CLEAN_VERSION="${LAST%.*}.$(( ${LAST##*.} + 1 ))~~dev$(date -u +%Y%m%d).${GITHUB_RUN_NUMBER:-0}-1"
+          fi
+
+          echo "tag=${RAW_VERSION}" >> $GITHUB_OUTPUT
+          echo "clean_version=${CLEAN_VERSION}" >> $GITHUB_OUTPUT
+
+  build-description:
+    name: Test & Package magni_description (all)
+    needs: version
+    runs-on: ubuntu-24.04
+    container:
+      image: ros:jazzy-ros-base
+    steps:
+      - name: Install Build & Validation Dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git \
+            dpkg \
+            python3-colcon-common-extensions \
+            python3-pytest \
+            python3-yaml \
+            liburdfdom-tools \
+            ros-jazzy-ament-cmake-pytest \
+            ros-jazzy-robot-state-publisher \
+            ros-jazzy-xacro \
+            ros-jazzy-urdf \
+            ros-jazzy-sdformat-vendor \
+            ros-jazzy-gz-tools-vendor
+
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Run URDF & SDF Contract Tests Before Packaging
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --symlink-install --base-paths magni_description magni_gazebo
+          source install/setup.bash
+          colcon test --packages-select magni_description --event-handlers console_direct+
+          colcon test-result --verbose
+          rm -rf build install log
+
+      - name: Build and Merge Install
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          mkdir -p /tmp/pkg-root/opt/ros/jazzy
+          colcon build \
+            --base-paths magni_description \
+            --merge-install \
+            --install-base /tmp/pkg-root/opt/ros/jazzy
+
+      - name: Assemble & Verify Debian Package
+        env:
+          CLEAN_VERSION: ${{ needs.version.outputs.clean_version }}
+        run: |
+          # 1. Strip all Colcon workspace scaffolding to avoid conflicts with ros-jazzy-ros-workspace
+          rm -f /tmp/pkg-root/opt/ros/jazzy/setup.* \
+                /tmp/pkg-root/opt/ros/jazzy/local_setup.* \
+                /tmp/pkg-root/opt/ros/jazzy/_order_cache*.py \
+                /tmp/pkg-root/opt/ros/jazzy/_local_setup_util* \
+                /tmp/pkg-root/opt/ros/jazzy/COLCON_IGNORE \
+                /tmp/pkg-root/opt/ros/jazzy/.colcon_install_layout
+          rm -rf /tmp/pkg-root/opt/ros/jazzy/share/colcon-core
+
+          # 2. Fail-fast assertion: no Colcon root scaffolding may remain
+          for forbidden in setup.bash setup.sh setup.zsh local_setup.bash local_setup.sh local_setup.zsh \
+                           COLCON_IGNORE .colcon_install_layout share/colcon-core; do
+            if [ -e "/tmp/pkg-root/opt/ros/jazzy/${forbidden}" ]; then
+              echo "ERROR: Forbidden colcon scaffolding remained: ${forbidden}" >&2
+              exit 1
+            fi
+          done
+
+          # 3. Stage DEBIAN directory and permissions
+          mkdir -p /tmp/pkg-root/DEBIAN
+          find /tmp/pkg-root -type d -exec chmod 755 {} +
+          INSTALLED_SIZE=$(du -ks /tmp/pkg-root | cut -f1)
+
+          cat << EOF > /tmp/pkg-root/DEBIAN/control
+          Package: ros-jazzy-magni-description
+          Version: ${CLEAN_VERSION}
+          Section: misc
+          Priority: optional
+          Architecture: all
+          Installed-Size: ${INSTALLED_SIZE}
+          Maintainer: Ubiquity Robotics <support@ubiquityrobotics.com>
+          Depends: ros-jazzy-ros-base, ros-jazzy-robot-state-publisher, ros-jazzy-xacro, ros-jazzy-urdf
+          Homepage: https://github.com/UbiquityRobotics/magni_robot
+          Description: Ubiquity Robotics Magni description, URDF, and mesh models
+           Single source of truth for the physical geometry, TF tree, and sensor
+           extrinsics for Magni Silver, Gen 6 Mini, Midi, and MicroTractor platforms.
+          EOF
+          sed -i 's/^          //' /tmp/pkg-root/DEBIAN/control
+
+          # 4. Build .deb package and verify contents (no leaked sibling packages)
+          PKG_NAME="ros-jazzy-magni-description_${CLEAN_VERSION}_all.deb"
+          dpkg-deb --build --root-owner-group /tmp/pkg-root "${PKG_NAME}"
+          sha256sum "${PKG_NAME}" > "${PKG_NAME}.sha256"
+
+          echo "=== Package Metadata ==="
+          dpkg-deb -I "${PKG_NAME}"
+          if dpkg-deb -c "${PKG_NAME}" | grep -qE "(magni_gazebo|magni_bringup|/opt/ros/jazzy/(local_)?setup\.)"; then
+            echo "ERROR: Unexpected package or top-level colcon setup file leaked into ${PKG_NAME}" >&2
+            exit 1
+          fi
+
+      - name: Upload Package Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ros-jazzy-magni-description-all
+          path: |
+            ros-jazzy-magni-description_*.deb
+            ros-jazzy-magni-description_*.deb.sha256
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.tag_name != '' && inputs.tag_name != 'latest')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          name: ${{ needs.version.outputs.tag == 'latest' && 'Magni Description Latest Rolling Release' || needs.version.outputs.tag }}
+          prerelease: ${{ contains(needs.version.outputs.tag, 'beta') || contains(needs.version.outputs.tag, 'alpha') || contains(needs.version.outputs.tag, 'rc') }}
+          files: |
+            ros-jazzy-magni-description_*.deb
+            ros-jazzy-magni-description_*.deb.sha256
+          generate_release_notes: true
+
+  publish-apt:
+    name: Publish to the apt repository (testing)
+    needs: [version, build-description]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask UbiquityRobotics/ubiquity_apt to publish this run's packages
+        env:
+          GH_TOKEN: ${{ secrets.APT_REPO_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::notice::APT_REPO_DISPATCH_TOKEN is not set, so the packages are not published to apt"
+            exit 0
+          fi
+          gh api repos/UbiquityRobotics/ubiquity_apt/dispatches \
+            -f event_type=publish \
+            -f "client_payload[repo]=${GITHUB_REPOSITORY}" \
+            -f "client_payload[run_id]=${GITHUB_RUN_ID}" \
+            -f "client_payload[distro]=jazzy"
+          echo "Requested publish of run ${GITHUB_RUN_ID}: https://github.com/UbiquityRobotics/ubiquity_apt/actions/workflows/publish.yml" >> "${GITHUB_STEP_SUMMARY}"

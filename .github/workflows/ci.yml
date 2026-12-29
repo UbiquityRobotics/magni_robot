@@ -1,0 +1,62 @@
+name: ROS 2 CI
+
+on:
+  push:
+    branches:
+      - jazzy-devel
+      - jazzy-devel-refactor-2025
+      - 'feat/*'
+      - 'fix/*'
+  pull_request:
+    branches:
+      - jazzy-devel
+      - jazzy-devel-refactor-2025
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build_and_test:
+    name: Build & Verify URDF / SDF Contracts (ROS 2 Jazzy)
+    runs-on: ubuntu-latest
+    container:
+      image: ros:jazzy-ros-base
+
+    steps:
+      - name: Install Git and Validation Dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git \
+            python3-colcon-common-extensions \
+            python3-pytest \
+            python3-yaml \
+            liburdfdom-tools \
+            ros-jazzy-ament-cmake-pytest \
+            ros-jazzy-robot-state-publisher \
+            ros-jazzy-xacro \
+            ros-jazzy-urdf \
+            ros-jazzy-sdformat-vendor \
+            ros-jazzy-gz-tools-vendor
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build Packages
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --symlink-install --packages-select magni_description magni_gazebo
+
+      - name: Verify Launch Python Syntax
+        run: |
+          python3 -m py_compile \
+            magni_description/launch/*.py \
+            magni_gazebo/launch/*.py
+
+      - name: Run URDF, Extrinsics, Inertia & Gazebo SDF Contract Tests
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          colcon test --packages-select magni_description --event-handlers console_direct+
+          colcon test-result --verbose

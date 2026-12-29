@@ -1,17 +1,40 @@
+# Ubiquity Robotics `magni_robot` (ROS 2 Jazzy)
 
-# Overview
+Minimal 2-package repository providing the single source of truth for Magni robot geometry, TF frames, sensor extrinsics, and Gazebo Harmonic simulation.
 
-This package contains launch files and configuration files for the Magni robot.
+> Physical robot hardware bringup, `/etc/ubiquity/robot.yaml`, and systemd services live in [`UbiquityRobotics/robot_bringup`](https://github.com/UbiquityRobotics/robot_bringup).
 
-## Launch files
+## Packages
 
-### magni_description magni_description.launch.py
-Internal launch file for making the URDF with robot description load and robot_state_publisher work.
+| Package | Role | Deployed To |
+| :--- | :--- | :--- |
+| **`magni_description`** | Flat, self-contained URDF/Xacro variants (`gen_6_mini`, `gen_6_midi`, `gen_6_microtractor`, `gen_5_silver`), thin sensor/extrinsics macros, stock extrinsics YAMLs, meshes, RViz display launcher, and contract tests. Zero GUI or Gazebo runtime dependencies. | Production robots (`ros-jazzy-magni-description_*_all.deb`) and desktops |
+| **`magni_gazebo`** | Gazebo Harmonic (`gz-sim`) simulation launcher, worlds, `ros_gz_bridge` config, `diff_drive_controller` configs, and ArUco fiducial world assets. | Desktop / CI simulation only |
 
-**robot_description**: all robot static and dynamic transforms. It gets its camera and lidar extrinsics from either `~/.ros/extrinsics/<SENSOR>_extrinsics_<POSITION>.yaml` OR `magni_description/urdf/extrinsics/<SENSOR>_extrinsics_<POSITION>.yaml` with respective priorities. Which extrinsics are taken can be controlled through robot.yaml which sets the `<SENSOR>` and `<POSITION>`.
+## Quickstart
 
-### magni_gazebo magni_gazebo.launch.py
+### Build & Run Contract Tests
 
-This is the launch file for launching the simulation.
+```bash
+source /opt/ros/jazzy/setup.bash
+colcon build --symlink-install --packages-select magni_description magni_gazebo
+source install/setup.bash
+colcon test --packages-select magni_description --event-handlers console_direct+
+colcon test-result --verbose
+```
 
-**TODO:** Port other parts of this package from ROS1 to ROS2
+### Visualize a Robot in RViz2
+
+```bash
+ros2 launch magni_description display.launch.py robot_type:=gen_6_mini
+```
+
+### Launch Gazebo Harmonic Simulation
+
+```bash
+ros2 launch magni_gazebo sim.launch.py robot_type:=gen_6_mini
+```
+
+## Sensor Extrinsics & `/tf_static` Ownership
+
+`magni_description` (`robot_state_publisher`) is the sole writer of `/robot_description` and `/tf_static`. Sensor mounts are loaded from optional YAML overrides (`lidar_extrinsics_file`, `camera_extrinsics_file`, `gps_extrinsics_file`) via `urdf/extrinsics/extrinsics_helpers.xacro`, with variant defaults as fallback.
